@@ -1,0 +1,47 @@
+{
+  "name": "json-format-tools",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "electron:dev": "vite",
+    "electron:build": "vue-tsc -b && vite build && electron-builder",
+    "electron:preview": "vite build && electron dist-electron/main.js"
+  },
+  "dependencies": {
+    "json-diff": "^1.0.6",
+    "json5": "^2.2.3",
+    "vue": "^3.5.30",
+    "vue-json-viewer": "^2.2.22"
+  },
+  "devDependencies": {
+    "@types/json5": "^2.2.0",
+    "@types/node": "^24.12.0",
+    "@vitejs/plugin-vue": "^6.0.5",
+    "@vue/tsconfig": "^0.9.0",
+    "electron": "^41.0.3",
+    "electron-builder": "^26.8.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.1",
+    "vite-plugin-electron": "^0.29.1",
+    "vue-tsc": "^3.2.5"
+  },
+  "build": {
+    "appId": "com.jsonformat.tools",
+    "productName": "JSON Format Tools",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools"
+    }
+  }
+}
