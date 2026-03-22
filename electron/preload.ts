@@ -11,5 +11,6 @@ if (process.contextIsolated) {
     console.error(error)
   }
 } else {
-  (window as unknown as { electron: typeof electronAPI }).electron = electronAPI
+  // @ts-expect-error: window is not defined in Node.js context
+  window.electron = electronAPI
 }

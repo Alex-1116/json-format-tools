@@ -85,6 +85,12 @@ function handleIndentChange(event: Event): void {
   const target = event.target as HTMLSelectElement
   const value = parseInt(target.value) as 2 | 4
   jsonStore.setFormatOptions({ indent: value })
+  
+  // 如果有有效的JSON数据，立即重新格式化
+  if (jsonStore.parsedData && !jsonStore.formatOptions.compact) {
+    const formatted = formatJson(jsonStore.parsedData, value, false)
+    jsonStore.setInput(formatted)
+  }
 }
 
 function handleCompactChange(event: Event): void {
@@ -198,10 +204,10 @@ function handleNodeClick(node: { key: string; value: unknown; path: string }): v
 }
 
 .format-body {
-  flex: 1;
   display: flex;
+  flex: 1;
   gap: 16px;
-  min-height: 0;
+  overflow: hidden;
 }
 
 .editor-pane {
@@ -212,35 +218,5 @@ function handleNodeClick(node: { key: string; value: unknown; path: string }): v
 .tree-pane {
   flex: 1;
   min-width: 0;
-}
-
-.btn {
-  padding: 8px 16px;
-  border: 1px solid var(--border-color, #e0e0e0);
-  border-radius: 4px;
-  background: var(--btn-bg, #fff);
-  color: var(--text-color, #333);
-  cursor: pointer;
-  font-size: 13px;
-  transition: all 0.2s;
-}
-
-.btn:hover:not(:disabled) {
-  background: var(--btn-hover-bg, #f0f0f0);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--primary-color, #4a90d9);
-  border-color: var(--primary-color, #4a90d9);
-  color: #fff;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover-color, #3a7bc8);
 }
 </style>

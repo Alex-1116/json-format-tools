@@ -1,10 +1,10 @@
 import * as Diff from 'diff'
-import type { JsonValue, DiffResult } from '@/types'
+import type { DiffResult } from '@/types'
 
-export function diffJson(oldData: JsonValue, newData: JsonValue): DiffResult[] {
+export function diffJson(oldData: unknown, newData: unknown): DiffResult[] {
   const results: DiffResult[] = []
 
-  function compare(oldVal: JsonValue, newVal: JsonValue, path: string): void {
+  function compare(oldVal: unknown, newVal: unknown, path: string): void {
     const oldType = getType(oldVal)
     const newType = getType(newVal)
 
@@ -33,8 +33,8 @@ export function diffJson(oldData: JsonValue, newData: JsonValue): DiffResult[] {
     }
 
     if (oldType === 'array') {
-      const oldArr = oldVal as JsonValue[]
-      const newArr = newVal as JsonValue[]
+      const oldArr = oldVal as unknown[]
+      const newArr = newVal as unknown[]
       const maxLen = Math.max(oldArr.length, newArr.length)
 
       for (let i = 0; i < maxLen; i++) {
@@ -51,8 +51,8 @@ export function diffJson(oldData: JsonValue, newData: JsonValue): DiffResult[] {
     }
 
     if (oldType === 'object') {
-      const oldObj = oldVal as Record<string, JsonValue>
-      const newObj = newVal as Record<string, JsonValue>
+      const oldObj = oldVal as Record<string, unknown>
+      const newObj = newVal as Record<string, unknown>
       const allKeys = new Set([...Object.keys(oldObj), ...Object.keys(newObj)])
 
       allKeys.forEach((key) => {
@@ -75,14 +75,14 @@ export function diffJson(oldData: JsonValue, newData: JsonValue): DiffResult[] {
   return results
 }
 
-function getType(value: JsonValue): 'primitive' | 'array' | 'object' {
+function getType(value: unknown): 'primitive' | 'array' | 'object' {
   if (value === null || typeof value !== 'object') {
     return 'primitive'
   }
   return Array.isArray(value) ? 'array' : 'object'
 }
 
-export function generateDiffText(oldData: JsonValue, newData: JsonValue): string {
+export function generateDiffText(oldData: unknown, newData: unknown): string {
   const oldStr = JSON.stringify(oldData, null, 2)
   const newStr = JSON.stringify(newData, null, 2)
   

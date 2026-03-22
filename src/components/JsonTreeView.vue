@@ -35,11 +35,10 @@
 import { ref, computed, watch } from 'vue'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
-import type { JsonValue } from '@/types'
 import { getJsonType } from '@/utils/json'
 
 interface Props {
-  data: JsonValue | null
+  data: unknown
   deep?: number
   showLine?: boolean
   showDoubleQuotes?: boolean
@@ -57,7 +56,6 @@ const emit = defineEmits<{
   (e: 'nodeClick', node: { key: string; value: unknown; path: string }): void
 }>()
 
-const treeContainer = ref<HTMLElement | null>(null)
 const deepValue = ref(props.deep)
 const selectedValue = ref<unknown>(null)
 
@@ -70,10 +68,10 @@ const dataCount = computed(() => {
   if (!props.data) return ''
   const type = getJsonType(props.data)
   if (type === 'array') {
-    return `(${(props.data as JsonValue[]).length} 项)`
+    return `(${(props.data as unknown[]).length} 项)`
   }
   if (type === 'object') {
-    return `(${Object.keys(props.data as Record<string, JsonValue>).length} 个属性)`
+    return `(${Object.keys(props.data as Record<string, unknown>).length} 个属性)`
   }
   return ''
 })
@@ -89,7 +87,7 @@ watch(
   { immediate: true }
 )
 
-function getValueByPath(data: JsonValue, path: string): unknown {
+function getValueByPath(data: unknown, path: string): unknown {
   if (!path) return data
   
   const parts = path.split('.').flatMap(part => {

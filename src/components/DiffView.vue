@@ -67,7 +67,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useDiffStore } from '@/stores'
-import type { DiffResult, JsonValue } from '@/types'
 
 const diffStore = useDiffStore()
 
@@ -77,8 +76,6 @@ const diffResults = computed(() => diffStore.diffResults)
 const stats = computed(() => diffStore.stats)
 const hasDifferences = computed(() => diffStore.hasDifferences)
 const syncScroll = computed(() => diffStore.syncScroll)
-
-const diffContainer = ref<HTMLElement | null>(null)
 const showUnchanged = ref(false)
 
 const filteredResults = computed(() => {

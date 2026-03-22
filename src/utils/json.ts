@@ -24,7 +24,7 @@ export function parseJson(input: string): { data: JsonValue | null; error: JsonE
   }
 }
 
-export function formatJson(data: JsonValue, indent: 2 | 4 = 2, compact: boolean = false): string {
+export function formatJson(data: unknown, indent: 2 | 4 = 2, compact: boolean = false): string {
   if (compact) {
     return JSON.stringify(data)
   }
@@ -36,16 +36,126 @@ export function validateJson(input: string): { valid: boolean; error: JsonError 
   return { valid: !error, error }
 }
 
+/**
+ * 自动修复 JSON 字符串中的常见问题
+ */
 export function autoFixJson(input: string): string {
   let fixed = input.trim()
   
-  fixed = fixed.replace(/,\s*([}\]])/g, '$1')
+  // 如果为空，返回空字符串
+  if (!fixed) {
+    return ''
+  }
   
-  fixed = fixed.replace(/'/g, '"')
+  // 首先尝试直接解析，如果成功则直接返回格式化后的结果
+  try {
+    const parsed = JSON5.parse(fixed)
+    return JSON.stringify(parsed, null, 2)
+  } catch {
+    // 继续修复
+  }
   
-  fixed = fixed.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')
+  // 1. 移除 BOM 标记
+  fixed = fixed.replace(/^\uFEFF/, '')
   
-  return fixed
+  // 2. 统一换行符
+  fixed = fixed.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  
+  // 3. 移除末尾的逗号 (trailing commas)
+  // 处理对象和数组中的尾随逗号
+  fixed = fixed.replace(/,(\s*[}\]])/g, '$1')
+  
+  // 4. 将单引号转换为双引号（需要小心处理引号内的引号）
+  // 使用简单启发式方法：将不在双引号字符串内的单引号替换
+  fixed = convertSingleQuotesToDouble(fixed)
+  
+  // 5. 为无引号的键添加双引号
+  fixed = fixed.replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":')
+  
+  // 6. 修复缺少引号的字符串值（简单启发式）
+  // 这个比较复杂，先尝试基本的修复
+  
+  // 7. 修复常见的 JSON 格式问题
+  // 将 JavaScript 的 undefined 转换为 null
+  fixed = fixed.replace(/:undefined\b/g, ':null')
+  fixed = fixed.replace(/:undefined([,}\]])/g, ':null$1')
+  
+  // 8. 修复未加引号的特殊值
+  fixed = fixed.replace(/([{,]\s*)(\w+)\s*:/g, (match, prefix, key) => {
+    // 如果 key 已经是合法的标识符，添加引号
+    if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key)) {
+      return `${prefix}"${key}":`
+    }
+    return match
+  })
+  
+  // 9. 尝试修复注释（JSON5 支持注释，但标准 JSON 不支持）
+  // 移除单行注释
+  fixed = fixed.replace(/\/\/.*$/gm, '')
+  // 移除多行注释
+  fixed = fixed.replace(/\/\*[\s\S]*?\*\//g, '')
+  
+  // 10. 修复多余的逗号
+  fixed = fixed.replace(/,\s*$/gm, '')
+  
+  // 11. 尝试解析并重新格式化
+  try {
+    const parsed = JSON5.parse(fixed)
+    return JSON.stringify(parsed, null, 2)
+  } catch (e) {
+    // 如果还是失败，返回尽力修复后的结果
+    return fixed
+  }
+}
+
+/**
+ * 将单引号转换为双引号
+ * 这是一个启发式方法，可能不完美
+ */
+function convertSingleQuotesToDouble(str: string): string {
+  let result = ''
+  let inDoubleQuoteString = false
+  let inSingleQuoteString = false
+  let escaped = false
+  
+  for (let i = 0; i < str.length; i++) {
+    const char = str[i]
+    
+    if (escaped) {
+      if (inSingleQuoteString) {
+        // 在单引号字符串内，将转义的单引号转换为双引号格式
+        if (char === "'") {
+          result += '"'
+        } else {
+          result += '\\' + char
+        }
+      } else {
+        result += char
+      }
+      escaped = false
+      continue
+    }
+    
+    if (char === '\\') {
+      escaped = true
+      if (!inSingleQuoteString) {
+        result += char
+      }
+      continue
+    }
+    
+    if (char === '"' && !inSingleQuoteString) {
+      inDoubleQuoteString = !inDoubleQuoteString
+      result += char
+    } else if (char === "'" && !inDoubleQuoteString) {
+      inSingleQuoteString = !inSingleQuoteString
+      result += '"'
+    } else {
+      result += char
+    }
+  }
+  
+  return result
 }
 
 export function getJsonType(value: unknown): string {
