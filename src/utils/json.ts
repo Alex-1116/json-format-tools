@@ -24,11 +24,12 @@ export function parseJson(input: string): { data: JsonValue | null; error: JsonE
   }
 }
 
-export function formatJson(data: JsonValue, indent: 2 | 4 = 2, compact: boolean = false): string {
+export function formatJson(data: unknown, indent: number = 2, compact: boolean = false): string {
   if (compact) {
     return JSON.stringify(data)
   }
-  return JSON.stringify(data, null, indent)
+  const validIndent = indent === 2 || indent === 4 ? indent : 2
+  return JSON.stringify(data, null, validIndent)
 }
 
 export function validateJson(input: string): { valid: boolean; error: JsonError | null } {
@@ -39,11 +40,32 @@ export function validateJson(input: string): { valid: boolean; error: JsonError 
 export function autoFixJson(input: string): string {
   let fixed = input.trim()
   
+  if (!fixed) {
+    return fixed
+  }
+  
   fixed = fixed.replace(/,\s*([}\]])/g, '$1')
   
   fixed = fixed.replace(/'/g, '"')
   
   fixed = fixed.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')
+  
+  fixed = fixed.replace(/\s*:\s*/g, ': ')
+  
+  fixed = fixed.replace(/,\s*$/g, '')
+  
+  fixed = fixed.replace(/^\s*([{}\[\]])\s*$/gm, '$1')
+  
+  fixed = fixed.replace(/"\s*"\s*:/g, '"" :')
+  
+  fixed = fixed.replace(/\btrue\b/gi, 'true')
+  fixed = fixed.replace(/\bfalse\b/gi, 'false')
+  fixed = fixed.replace(/\bnull\b/gi, 'null')
+  
+  fixed = fixed.replace(/\]\s*\[/g, '], [')
+  fixed = fixed.replace(/\}\s*\{/g, '}, {')
+  
+  fixed = fixed.replace(/\\(?!["\\/bfnrtu])/g, '\\\\')
   
   return fixed
 }

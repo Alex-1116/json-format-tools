@@ -15,13 +15,13 @@
     <div class="tree-body" ref="treeContainer">
       <VueJsonPretty
         v-if="data"
-        :data="data"
+        :data="data as Record<string, unknown>"
         :deep="deepValue"
-        :show-line="showLine"
-        :show-double-quotes="showDoubleQuotes"
-        :highlight-selected-node="true"
-        :collapsed-on-click-brackets="true"
-        :selected-value="selectedValue"
+        :showLine="showLine"
+        :showDoubleQuotes="showDoubleQuotes"
+        :highlightSelectedNode="true"
+        :collapsedOnClickBrackets="true"
+        :selectedValue="selectedValue"
         @node-click="handleNodeClick"
       />
       <div v-else class="empty-state">
@@ -35,11 +35,10 @@
 import { ref, computed, watch } from 'vue'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
-import type { JsonValue } from '@/types'
 import { getJsonType } from '@/utils/json'
 
 interface Props {
-  data: JsonValue | null
+  data: unknown
   deep?: number
   showLine?: boolean
   showDoubleQuotes?: boolean
@@ -57,9 +56,8 @@ const emit = defineEmits<{
   (e: 'nodeClick', node: { key: string; value: unknown; path: string }): void
 }>()
 
-const treeContainer = ref<HTMLElement | null>(null)
 const deepValue = ref(props.deep)
-const selectedValue = ref<unknown>(null)
+const selectedValue = ref<string | string[] | undefined>(undefined)
 
 const dataType = computed(() => {
   if (!props.data) return ''
@@ -70,10 +68,10 @@ const dataCount = computed(() => {
   if (!props.data) return ''
   const type = getJsonType(props.data)
   if (type === 'array') {
-    return `(${(props.data as JsonValue[]).length} 项)`
+    return `(${(props.data as unknown[]).length} 项)`
   }
   if (type === 'object') {
-    return `(${Object.keys(props.data as Record<string, JsonValue>).length} 个属性)`
+    return `(${Object.keys(props.data as Record<string, unknown>).length} 个属性)`
   }
   return ''
 })
@@ -82,41 +80,12 @@ watch(
   () => props.highlightPath,
   (path) => {
     if (path && props.data) {
-      selectedValue.value = getValueByPath(props.data, path)
+      selectedValue.value = path
       deepValue.value = Infinity
     }
   },
   { immediate: true }
 )
-
-function getValueByPath(data: JsonValue, path: string): unknown {
-  if (!path) return data
-  
-  const parts = path.split('.').flatMap(part => {
-    const arrayMatch = part.match(/^(.+?)\[(\d+)\]$/)
-    if (arrayMatch) {
-      return [arrayMatch[1], parseInt(arrayMatch[2])]
-    }
-    const indexMatch = part.match(/^\[(\d+)\]$/)
-    if (indexMatch) {
-      return [parseInt(indexMatch[1])]
-    }
-    return [part]
-  }).filter(p => p !== '')
-  
-  let current: unknown = data
-  for (const part of parts) {
-    if (current === null || current === undefined) return undefined
-    if (typeof part === 'number' && Array.isArray(current)) {
-      current = current[part]
-    } else if (typeof part === 'string' && typeof current === 'object' && current !== null) {
-      current = (current as Record<string, unknown>)[part]
-    } else {
-      return undefined
-    }
-  }
-  return current
-}
 
 function expandAll(): void {
   deepValue.value = Infinity

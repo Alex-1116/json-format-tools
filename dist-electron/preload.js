@@ -6,5 +6,5 @@ if (process.contextIsolated) try {
 } catch (error) {
 	console.error(error);
 }
-else window.electron = electronAPI;
+else globalThis.electron = electronAPI;
 //#endregion

@@ -1,5 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+declare const process: {
+  contextIsolated?: boolean
+}
+
 const electronAPI = {
   ping: () => ipcRenderer.send('ping'),
 }
@@ -11,5 +15,5 @@ if (process.contextIsolated) {
     console.error(error)
   }
 } else {
-  (window as unknown as { electron: typeof electronAPI }).electron = electronAPI
+  (globalThis as unknown as { electron: typeof electronAPI }).electron = electronAPI
 }

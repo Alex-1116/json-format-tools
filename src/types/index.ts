@@ -20,7 +20,7 @@ export interface DiffResult {
 }
 
 export interface FormatOptions {
-  indent: 2 | 4
+  indent: number
   compact: boolean
 }
 

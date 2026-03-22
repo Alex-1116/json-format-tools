@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { JsonValue, JsonError, FormatOptions } from '@/types'
+import type { JsonError, FormatOptions } from '@/types'
 import { parseJson, formatJson } from '@/utils/json'
 
 export const useJsonStore = defineStore('json', () => {
   const rawInput = ref('')
-  const parsedData = ref<JsonValue | null>(null)
+  const parsedData = ref<unknown>(null)
   const error = ref<JsonError | null>(null)
   const formatOptions = ref<FormatOptions>({
     indent: 2,

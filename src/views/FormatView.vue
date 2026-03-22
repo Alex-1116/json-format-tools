@@ -5,8 +5,8 @@
         <label class="option">
           <span>缩进:</span>
           <select :value="indent" @change="handleIndentChange">
-            <option value="2">2 空格</option>
-            <option value="4">4 空格</option>
+            <option :value="2">2 空格</option>
+            <option :value="4">4 空格</option>
           </select>
         </label>
         <label class="option">
@@ -83,8 +83,13 @@ watch(
 
 function handleIndentChange(event: Event): void {
   const target = event.target as HTMLSelectElement
-  const value = parseInt(target.value) as 2 | 4
+  const value = parseInt(target.value, 10)
   jsonStore.setFormatOptions({ indent: value })
+  
+  if (jsonStore.parsedData) {
+    const formatted = formatJson(jsonStore.parsedData, value, jsonStore.formatOptions.compact)
+    jsonStore.setInput(formatted)
+  }
 }
 
 function handleCompactChange(event: Event): void {
