@@ -1,4 +1,4 @@
-import type { JsonValue, SearchResult } from '@/types'
+import type { SearchResult } from '@/types'
 
 interface SearchOptions {
   caseSensitive: boolean
@@ -7,7 +7,7 @@ interface SearchOptions {
 }
 
 export function searchInJson(
-  data: JsonValue,
+  data: unknown,
   query: string,
   options: SearchOptions
 ): SearchResult[] {
@@ -17,13 +17,13 @@ export function searchInJson(
 
   const searchQuery = options.caseSensitive ? query : query.toLowerCase()
 
-  function traverse(value: JsonValue, path: string): void {
+  function traverse(value: unknown, path: string): void {
     if (Array.isArray(value)) {
       value.forEach((item, index) => {
         traverse(item, `${path}[${index}]`)
       })
     } else if (value !== null && typeof value === 'object') {
-      Object.entries(value as Record<string, JsonValue>).forEach(([key, val]) => {
+      Object.entries(value as Record<string, unknown>).forEach(([key, val]) => {
         const currentPath = path ? `${path}.${key}` : key
 
         if (options.searchInKey) {

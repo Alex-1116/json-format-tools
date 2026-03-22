@@ -85,6 +85,11 @@ function handleIndentChange(event: Event): void {
   const target = event.target as HTMLSelectElement
   const value = parseInt(target.value) as 2 | 4
   jsonStore.setFormatOptions({ indent: value })
+  
+  if (jsonStore.parsedData) {
+    const formatted = formatJson(jsonStore.parsedData, value, jsonStore.formatOptions.compact)
+    jsonStore.setInput(formatted)
+  }
 }
 
 function handleCompactChange(event: Event): void {

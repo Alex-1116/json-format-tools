@@ -15,7 +15,7 @@
     <div class="tree-body" ref="treeContainer">
       <VueJsonPretty
         v-if="data"
-        :data="data"
+        :data="data as Record<string, unknown>"
         :deep="deepValue"
         :show-line="showLine"
         :show-double-quotes="showDoubleQuotes"
@@ -35,11 +35,11 @@
 import { ref, computed, watch } from 'vue'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
-import type { JsonValue } from '@/types'
+
 import { getJsonType } from '@/utils/json'
 
 interface Props {
-  data: JsonValue | null
+  data: unknown
   deep?: number
   showLine?: boolean
   showDoubleQuotes?: boolean
@@ -57,9 +57,8 @@ const emit = defineEmits<{
   (e: 'nodeClick', node: { key: string; value: unknown; path: string }): void
 }>()
 
-const treeContainer = ref<HTMLElement | null>(null)
 const deepValue = ref(props.deep)
-const selectedValue = ref<unknown>(null)
+const selectedValue = ref<string | string[] | undefined>(undefined)
 
 const dataType = computed(() => {
   if (!props.data) return ''
@@ -70,10 +69,10 @@ const dataCount = computed(() => {
   if (!props.data) return ''
   const type = getJsonType(props.data)
   if (type === 'array') {
-    return `(${(props.data as JsonValue[]).length} 项)`
+    return `(${(props.data as unknown[]).length} 项)`
   }
   if (type === 'object') {
-    return `(${Object.keys(props.data as Record<string, JsonValue>).length} 个属性)`
+    return `(${Object.keys(props.data as Record<string, unknown>).length} 个属性)`
   }
   return ''
 })
@@ -89,8 +88,12 @@ watch(
   { immediate: true }
 )
 
-function getValueByPath(data: JsonValue, path: string): unknown {
-  if (!path) return data
+function getValueByPath(data: unknown, path: string): string | string[] | undefined {
+  if (!path) {
+    if (typeof data === 'string') return data
+    if (Array.isArray(data) && data.every(item => typeof item === 'string')) return data as string[]
+    return undefined
+  }
   
   const parts = path.split('.').flatMap(part => {
     const arrayMatch = part.match(/^(.+?)\[(\d+)\]$/)
@@ -115,7 +118,10 @@ function getValueByPath(data: JsonValue, path: string): unknown {
       return undefined
     }
   }
-  return current
+  
+  if (typeof current === 'string') return current
+  if (Array.isArray(current) && current.every(item => typeof item === 'string')) return current as string[]
+  return undefined
 }
 
 function expandAll(): void {

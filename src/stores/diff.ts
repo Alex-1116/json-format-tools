@@ -1,14 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { JsonValue, DiffResult } from '@/types'
+import type { DiffResult } from '@/types'
 import { diffJson, getDiffStats } from '@/utils/diff'
 import { parseJson } from '@/utils/json'
 
 export const useDiffStore = defineStore('diff', () => {
   const leftInput = ref('')
   const rightInput = ref('')
-  const leftData = ref<JsonValue | null>(null)
-  const rightData = ref<JsonValue | null>(null)
+  const leftData = ref<unknown>(null)
+  const rightData = ref<unknown>(null)
   const diffResults = ref<DiffResult[]>([])
   const syncScroll = ref(true)
 

@@ -11,5 +11,6 @@ if (process.contextIsolated) {
     console.error(error)
   }
 } else {
+  // @ts-ignore: window 对象在 preload 脚本中可用
   (window as unknown as { electron: typeof electronAPI }).electron = electronAPI
 }

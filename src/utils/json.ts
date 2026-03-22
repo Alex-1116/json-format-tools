@@ -24,7 +24,7 @@ export function parseJson(input: string): { data: JsonValue | null; error: JsonE
   }
 }
 
-export function formatJson(data: JsonValue, indent: 2 | 4 = 2, compact: boolean = false): string {
+export function formatJson(data: unknown, indent: 2 | 4 = 2, compact: boolean = false): string {
   if (compact) {
     return JSON.stringify(data)
   }
@@ -41,11 +41,104 @@ export function autoFixJson(input: string): string {
   
   fixed = fixed.replace(/,\s*([}\]])/g, '$1')
   
-  fixed = fixed.replace(/'/g, '"')
+  fixed = fixed.replace(/(?<!\\)'/g, '"')
   
-  fixed = fixed.replace(/([{,]\s*)(\w+)(\s*:)/g, '$1"$2"$3')
+  fixed = fixed.replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)(\s*:)/g, '$1"$2"$3')
+  
+  fixed = fixed.replace(/\/\/.*$/gm, '')
+  fixed = fixed.replace(/\/\*[\s\S]*?\*\//g, '')
+  
+  fixed = balanceBrackets(fixed)
+  
+  fixed = fixUnclosedStrings(fixed)
+  
+  fixed = fixMissingCommas(fixed)
   
   return fixed
+}
+
+function balanceBrackets(input: string): string {
+  let result = input
+  const stack: string[] = []
+  const bracketMap: Record<string, string> = { '{': '}', '[': ']' }
+  const openBrackets = ['{', '[']
+  const closeBrackets = ['}', ']']
+  
+  for (let i = 0; i < result.length; i++) {
+    const char = result[i]
+    if (openBrackets.includes(char)) {
+      stack.push(char)
+    } else if (closeBrackets.includes(char)) {
+      const lastOpen = stack.pop()
+      if (!lastOpen || bracketMap[lastOpen] !== char) {
+        result = result.slice(0, i) + result.slice(i + 1)
+        i--
+      }
+    }
+  }
+  
+  while (stack.length > 0) {
+    const lastOpen = stack.pop()!
+    result += bracketMap[lastOpen]
+  }
+  
+  return result
+}
+
+function fixUnclosedStrings(input: string): string {
+  let result = ''
+  let inString = false
+  let stringChar = ''
+  
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i]
+    const prevChar = i > 0 ? input[i - 1] : ''
+    
+    if ((char === '"' || char === "'") && prevChar !== '\\') {
+      if (!inString) {
+        inString = true
+        stringChar = char
+        result += '"'
+      } else if (char === stringChar) {
+        inString = false
+        result += '"'
+      } else {
+        result += char
+      }
+    } else {
+      result += char
+    }
+  }
+  
+  if (inString) {
+    result += '"'
+  }
+  
+  return result
+}
+
+function fixMissingCommas(input: string): string {
+  let result = ''
+  let inString = false
+  
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i]
+    const nextChar = i < input.length - 1 ? input[i + 1] : ''
+    
+    if ((char === '"' || char === "'") && (i === 0 || input[i - 1] !== '\\')) {
+      inString = !inString
+    }
+    
+    result += char
+    
+    if (!inString && (char === '"' || char === ']' || char === '}') && 
+        (nextChar === '"' || nextChar === '[' || nextChar === '{' || 
+         /[a-zA-Z_]/.test(nextChar))) {
+      result += ','
+    }
+  }
+  
+  return result
 }
 
 export function getJsonType(value: unknown): string {
